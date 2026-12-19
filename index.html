@@ -63,7 +63,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:11px 9px;border-bottom:1
 .hero{padding:26px;background:linear-gradient(120deg,rgba(0,229,204,.18),rgba(0,201,183,.12)),var(--panel)}
 .note{border-left:3px solid var(--gold);padding:9px 12px;background:rgba(255,255,255,.04);border-radius:0 12px 12px 0;margin:9px 0}
 </style></head><body>
-<div id="app"></div><div id="modal"></div><div id="toast"></div>
+<div id="app"><div style="min-height:100vh;display:grid;place-items:center;padding:20px;text-align:center"><div><div style="font-size:28px;font-weight:900">Mr. Servicer</div><p style="color:#9fb0c3">Loading… if this stays more than 1 minute, refresh the page.</p></div></div></div><div id="modal"></div><div id="toast"></div>
 <script src="/catalog.js"></script>
 <script>
 let S=null, view='home', authTab='login', selJob=null, month=new Date().toISOString().slice(0,7), searchQ='', jobFilter='all';
@@ -72,7 +72,7 @@ const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=
 const money=n=>(S?.currency||'AED')+' '+Number(n||0).toLocaleString(undefined,{maximumFractionDigits:2});
 function toast(m){let t=$('#toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3200)}
 async function api(path,body){let r=await fetch(path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});let d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Something went wrong');return d}
-async function load(){S=await api('/api/state');render()}
+function normalizeState(){S.jobs=S.jobs||[];S.users=S.users||[];S.parts=S.parts||[];S.purchases=S.purchases||[];S.expenses=S.expenses||[];S.incomes=S.incomes||[];S.custom=S.custom||{brands:[],models:{},colors:{}};S.custom.brands=S.custom.brands||[];S.custom.models=S.custom.models||{};S.custom.colors=S.custom.colors||{}}async function load(){S=await api('/api/state');normalizeState();render()}
 async function act(type,payload,msg){try{await api('/api/action',{type,payload});await load();if(msg)toast(msg)}catch(e){toast(e.message)}}
 function techName(id){let u=(S.users||[]).find(x=>x.id===id);return u?u.name:'Not assigned'}
 function statusPill(s){let m={pending:'Pending',inprogress:'In Progress',waiting:'Waiting for Parts',ready:'Ready to Deliver',delivered:'Delivered',returned:'Returned'};return `<span class="pill ${s==='ready'?'goldp':s==='returned'?'redp':''}">${m[s]||s}</span>`}
@@ -104,7 +104,7 @@ function renderAuth(){
  <label>Password</label><input id="a-pass" type="password" autocomplete="current-password" placeholder="Password">
  <button class="btn goldb" style="width:100%;margin-top:18px" onclick="doAuth()">${setup?'Create Admin & Start':authTab==='signup'?'Sign Up — Wait for Admin Approval':'Log In'}</button>
  <button class="btn ghost" style="width:100%;margin-top:10px" onclick="installHelp()">Install on iPhone / Android</button>
- <p class="mut" style="font-size:13px">Data is saved only in the <b>MrServicerData</b> folder on this PC.</p></div></div></div>`;
+ <p class="mut" style="font-size:13px">Admin controls everything. Technicians sign up and wait for Admin approval.</p></div></div></div>`;
 }
 async function doAuth(){
  let body={name:$('#a-name')?.value||'',phone:$('#a-phone')?.value||'',login:$('#a-login').value,password:$('#a-pass').value};
@@ -121,7 +121,7 @@ function installHelp(){
 function openModal(html){$('#modal').innerHTML=`<div class="modal" onclick="if(event.target===this)closeModal()"><div class="sheet">${html}</div></div>`}
 function closeModal(){$('#modal').innerHTML='';selJob=null}
 // ---------- Views ----------
-function top(title,sub){return `<div class="top"><div><h1>${title}</h1><div class="mut">${sub||''}</div></div><div class="logo"><img class="mark" src="/icon-192.png" alt="Mr. Servicer logo"><div><b>Mr. Servicer</b><div class="mut" style="font-size:12px">${esc(S.user.name)} • ${S.user.role==='admin'?'Admin':'Technician'}</div></div></div></div>`}
+function topBar(title,sub){return `<div class="top"><div><h1>${title}</h1><div class="mut">${sub||''}</div></div><div class="logo"><img class="mark" src="/icon-192.png" alt="Mr. Servicer logo"><div><b>Mr. Servicer</b><div class="mut" style="font-size:12px">${esc(S.user.name)} • ${S.user.role==='admin'?'Admin':'Technician'}</div></div></div></div>`}
 function vHome(){
  let j=S.jobs,t=todayStr(),m=t.slice(0,7);
  let c=s=>j.filter(x=>x.status===s).length;
@@ -131,7 +131,7 @@ function vHome(){
  if(S.user.role==='admin'){
    techRows=`<div class="card" style="margin-top:16px"><h2>Technician Work</h2><table><tr><th>Technician</th><th>Pending</th><th>In Progress</th><th>Ready</th><th>Delivered</th></tr>${S.users.filter(u=>u.role==='tech').map(u=>`<tr><td><b>${esc(u.name)}</b> <span class="pill">${u.status}</span></td><td>${j.filter(x=>x.techId===u.id&&x.status==='pending').length}</td><td>${j.filter(x=>x.techId===u.id&&x.status==='inprogress').length}</td><td>${j.filter(x=>x.techId===u.id&&x.status==='ready').length}</td><td>${j.filter(x=>x.techId===u.id&&x.status==='delivered').length}</td></tr>`).join('')||'<tr><td colspan="5" class="mut">No technicians yet. Add from Technicians.</td></tr>'}</table></div>`;
  }
- return top('Home','Work only — no money on front screen')+`
+ return topBar('Home','Work only — no money on front screen')+`
  <div class="card hero"><h2>Good day, ${esc(S.user.name)} ✦</h2><p class="mut">Premium control for your service center. Money is inside <b>Monthly Income</b> only.</p><div class="row"><button class="btn goldb" onclick="go('new')">＋ Receive Device</button><button class="btn ghost" onclick="go('search')">Search Customer / IMEI</button></div></div>
  <div class="grid g4" style="margin-top:16px">${stats.map(s=>`<div class="card stat"><b>${s[1]}</b><span>${s[0]}</span></div>`).join('')}<div class="card stat"><b>${succ}%</b><span>Success Rate</span></div></div>
  ${techRows}
@@ -141,14 +141,14 @@ function todayStr(){return new Date().toISOString().slice(0,10)}
 function jobCard(j){return `<div class="card job" onclick="openJob('${j.id}')"><div class="row spread"><b>#${j.number} • ${esc(j.brand)} ${esc(j.model)}</b>${statusPill(j.status)}</div><div class="mut" style="margin-top:7px">${esc(j.customer)} • ${esc(j.mobile)}<br>${esc(j.color||'')} • IMEI: ${esc(j.imei||'Not available')}<br>${esc(j.complaint)} • ${esc(techName(j.techId))}</div>${j.notes?.length?`<div class="note">${esc(j.notes[j.notes.length-1].text)}</div>`:''}</div>`}
 function vJobs(){
  let list=S.jobs.filter(j=>jobFilter==='all'||j.status===jobFilter);
- return top('Jobs','All devices and work status')+`<div class="row" style="margin-bottom:14px">${['all','pending','inprogress','waiting','ready','delivered','returned'].map(s=>`<button class="btn small ${jobFilter===s?'':'ghost'}" onclick="jobFilter='${s}';render()">${s==='all'?'All':s}</button>`).join('')}<button class="btn goldb small" onclick="go('new')">＋ New Job</button><a class="btn ghost small" href="/api/export/jobs">Export Excel/CSV</a></div>
+ return topBar('Jobs','All devices and work status')+`<div class="row" style="margin-bottom:14px">${['all','pending','inprogress','waiting','ready','delivered','returned'].map(s=>`<button class="btn small ${jobFilter===s?'':'ghost'}" onclick="jobFilter='${s}';render()">${s==='all'?'All':s}</button>`).join('')}<button class="btn goldb small" onclick="go('new')">＋ New Job</button><a class="btn ghost small" href="/api/export/jobs">Export Excel/CSV</a></div>
  <div class="grid g2">${list.map(jobCard).join('')||'<div class="card mut">No jobs in this list.</div>'}</div>`;
 }
 const COMPLAINTS=['Display not working','Display broken / lines','Touch not working','Dead / No power','Charging not working','Battery draining / swelling','Ear speaker issue','Loud speaker issue','Mic issue','Camera issue','Face ID / Fingerprint issue','Network / SIM issue','Wi-Fi / Bluetooth issue','Water damage','Software / Hang / Restart','Back glass broken','Charging pin / Port issue','Buttons not working','Heating issue','Other'];
 const QC=['Scratches','Dents / Body','Display','Touch','Ear Speaker','Loud Speaker','Mic','Camera Front','Camera Back','Charging','Battery','Buttons','Face/Fingerprint','Network','Wi-Fi','Water Damage Signs'];
 function vNew(prefill){
  let techs=S.users.filter(u=>u.role==='tech'&&u.status==='approved');
- return top('Receive Device','Customer, IMEI, quality check and complaint')+`<div class="card">
+ return topBar('Receive Device','Customer, IMEI, quality check and complaint')+`<div class="card">
  <div class="grid g2"><div><label>Customer Name *</label><input id="f-customer" value="${esc(prefill?.customer||'')}"></div>
  <div><label>Customer Mobile *</label><input id="f-mobile" inputmode="tel" value="${esc(prefill?.mobile||'')}"></div>
  <div><label>IMEI</label><input id="f-imei" value="${esc(prefill?.imei||'')}" placeholder="IMEI number"><label style="text-transform:none;letter-spacing:0"><input type="checkbox" id="f-noimei" style="width:auto"> IMEI not available</label></div>
@@ -173,12 +173,12 @@ async function createJob(){
 function vSearch(){
  let q=searchQ.toLowerCase();
  let list=q?S.jobs.filter(j=>[j.customer,j.mobile,j.imei,j.brand,j.model,String(j.number)].join(' ').toLowerCase().includes(q)):[];
- return top('Customer History','Search by mobile, IMEI, name or job number')+`<div class="card"><label>Search</label><input id="sq" value="${esc(searchQ)}" placeholder="Type mobile number or IMEI" oninput="searchQ=this.value;render();let e=document.getElementById('sq');e.focus();e.setSelectionRange(e.value.length,e.value.length)"><p class="mut">Old delivered jobs also show here, even after months.</p></div>
+ return topBar('Customer History','Search by mobile, IMEI, name or job number')+`<div class="card"><label>Search</label><input id="sq" value="${esc(searchQ)}" placeholder="Type mobile number or IMEI" oninput="searchQ=this.value;render();let e=document.getElementById('sq');e.focus();e.setSelectionRange(e.value.length,e.value.length)"><p class="mut">Old delivered jobs also show here, even after months.</p></div>
  <div class="grid g2" style="margin-top:16px">${list.map(j=>jobCard(j)+`<button class="btn ghost small" onclick="receiveAgain('${j.id}')">Receive this device again</button>`).join('')||(q?'<div class="card mut">No history found.</div>':'')}</div>`;
 }
 function receiveAgain(id){let j=S.jobs.find(x=>x.id===id);form={brand:j.brand,model:j.model,color:j.color,complaint:j.complaint,qc:{}};view='new';render();$('#f-customer').value=j.customer;$('#f-mobile').value=j.mobile;$('#f-imei').value=j.imei}
 function vParts(){
- return top('Spare Parts','Stock, fitting and purchases')+`
+ return topBar('Spare Parts','Stock, fitting and purchases')+`
  <div class="grid g2"><div class="card"><h2>Add Spare Part to Inventory</h2><label>Part Name</label><input id="p-name" placeholder="e.g. iPhone 13 Display"><div class="grid g2"><div><label>Stock Qty</label><input id="p-stock" type="number" value="1"></div><div><label>Cost (${esc(S.currency)})</label><input id="p-cost" type="number" placeholder="0"></div></div><button class="btn" style="margin-top:14px" onclick="act('addPart',{name:$('#p-name').value,stock:+$('#p-stock').value||0,cost:+$('#p-cost').value||0},'Part added to inventory')">Add Part</button> <a class="btn ghost" href="/api/export/parts">Export Stock</a></div>
  <div class="card"><h2>Stock List</h2><table><tr><th>Part</th><th>Stock</th><th>Cost</th></tr>${S.parts.map(p=>`<tr><td><b>${esc(p.name)}</b></td><td>${p.stock}</td><td>${money(p.cost)}</td></tr>`).join('')||'<tr><td colspan="3" class="mut">No parts yet.</td></tr>'}</table></div></div>`;
 }
@@ -190,7 +190,7 @@ function vIncome(){
  let net=jobInc+other-pur-exp;
  let admin=S.user.role==='admin';
  let days={};mj.forEach(j=>days[j.deliveredAt]=(days[j.deliveredAt]||0)+(j.final||0));
- return top(admin?'Monthly Income':'My Monthly Income','Money is only in this option — not on Home')+`
+ return topBar(admin?'Monthly Income':'My Monthly Income','Money is only in this option — not on Home')+`
  <div class="row" style="margin-bottom:14px"><button class="btn ghost small" onclick="shiftMonth(-1)">← Prev</button><input type="month" value="${month}" style="width:180px" onchange="month=this.value;render()"><button class="btn ghost small" onclick="shiftMonth(1)">Next →</button>
  ${admin?'<a class="btn small" href="/api/export/monthly">Export Excel/CSV</a><a class="btn ghost small" href="/api/backup">Download Backup</a>':''}</div>
  <div class="grid g4">
@@ -219,7 +219,7 @@ async function addMoney(type){let amt=+$('#'+type+'-amt').value;if(!amt){toast('
 function shiftMonth(d){let [y,m]=month.split('-').map(Number);let dt=new Date(y,m-1+d,1);month=dt.toISOString().slice(0,7);render()}
 function vTechs(){
  let pending=S.users.filter(u=>u.status==='pending');
- return top('Technicians','Sign-up approval and direct adding')+`
+ return topBar('Technicians','Sign-up approval and direct adding')+`
  ${pending.length?`<div class="card hero"><h2>Waiting for Approval (${pending.length})</h2>${pending.map(u=>`<div class="row spread"><div><b>${esc(u.name)}</b><div class="mut">${esc(u.phone)} • ID: ${esc(u.login)}</div></div><div class="row"><button class="btn small" onclick="act('setUserStatus',{id:'${u.id}',status:'approved'},'Technician approved')">Approve</button><button class="btn danger small" onclick="act('setUserStatus',{id:'${u.id}',status:'rejected'},'Rejected')">Reject</button></div></div>`).join('')}</div>`:''}
  <div class="grid g2" style="margin-top:16px"><div class="card"><h2>Add Technician Directly</h2><label>Name</label><input id="t-name"><label>Phone</label><input id="t-phone"><label>Login ID</label><input id="t-login"><label>Password</label><input id="t-pass" type="text"><button class="btn goldb" style="margin-top:14px" onclick="act('addTechnician',{name:$('#t-name').value,phone:$('#t-phone').value,login:$('#t-login').value,password:$('#t-pass').value},'Technician added — can log in now')">Add Technician</button>
  <p class="mut">Or technician taps <b>Technician Sign Up</b> on login screen and waits for your approval here.</p></div>
@@ -231,13 +231,13 @@ function vSettings(){
  (c.brands||[]).forEach(b=>customs.push(['brand','','',b]));
  Object.entries(c.models||{}).forEach(([b,ms])=>ms.forEach(m=>customs.push(['model',b,'',m])));
  Object.entries(c.colors||{}).forEach(([k,cs])=>{let [b,m]=k.split('|');cs.forEach(x=>customs.push(['color',b,m,x]))});
- return top('Settings','Shop, currency, saved models and backup')+`<div class="grid g2">
+ return topBar('Settings','Shop, currency, saved models and backup')+`<div class="grid g2">
  <div class="card"><h2>Shop Settings</h2><label>Shop Name</label><input id="s-shop" value="${esc(S.shop)}"><label>Currency</label><input id="s-cur" value="${esc(S.currency)}"><button class="btn" style="margin-top:14px" onclick="act('saveSettings',{shop:$('#s-shop').value,currency:$('#s-cur').value},'Settings saved')">Save Settings</button>
  <h2 style="margin-top:22px">Backup</h2><p class="mut">All data is in <b>MrServicerData</b> folder next to the software. Copy that full folder for backup. Daily backup is also saved inside it.</p><a class="btn goldb" href="/api/backup">Download Backup File</a></div>
  <div class="card"><h2>Saved Custom Brand / Model / Colour</h2><table>${customs.map(x=>`<tr><td><span class="pill">${x[0]}</span> <b>${esc(x[3])}</b><div class="mut">${esc(x[1])} ${esc(x[2])}</div></td><td><button class="btn danger small" onclick="act('deleteCustom',{kind:'${x[0]}',brand:'${esc(x[1])}',model:'${esc(x[2])}',value:'${esc(x[3])}'},'Deleted')">Delete</button></td></tr>`).join('')||'<tr><td class="mut">No custom entries saved yet.</td></tr>'}</table></div></div>`;
 }
 function vHelp(){
- return top('Help','Simple steps')+`<div class="grid g2">
+ return topBar('Help','Simple steps')+`<div class="grid g2">
  <div class="card"><h2>Admin Steps</h2><ol style="line-height:2"><li>Keep admin PC ON and Mr. Servicer window open.</li><li>Technicians: approve sign-ups in <b>Technicians</b>, or <b>Add Technician</b> directly.</li><li>Receive device: <b>New Job</b> → customer, mobile, IMEI, Brand → Model → Colour, QC, complaint, assign technician → Save Job.</li><li>Search old customer: <b>Customers</b> → type mobile or IMEI.</li><li>Money: <b>Monthly Income</b> only. Home shows work counts, no money.</li><li>Technician absent: open job → <b>Technician absent? Admin close</b>.</li><li>Backup: copy <b>MrServicerData</b> folder regularly.</li></ol></div>
  <div class="card"><h2>Technician Steps</h2><ol style="line-height:2"><li>Connect to shop Wi-Fi. Open the address Admin gives you.</li><li>Tap <b>Technician Sign Up</b>, wait for Admin approval.</li><li>Log in. You see only your jobs.</li><li>Open job, check QC, complaint and IMEI.</li><li>Add note: diagnosis + work done.</li><li>Fit spare part from stock. Always add part used.</li><li>Mark <b>Ready</b> when finished. Admin delivers to customer.</li></ol><button class="btn" onclick="installHelp()">Install on iPhone / Android</button></div></div>`;
 }
@@ -286,7 +286,7 @@ function picker(title,options,current,onPick,saveKind){
    <button class="btn ghost" style="width:100%;margin-top:8px" id="pick-use-btn">Use only for this job</button>`:'';
    let sb=$('#pick-save-btn');if(sb)sb.onclick=async()=>{
      let payload={kind:saveKind,brand:form.brand,model:form.model,value:saveVal};
-     try{await api('/api/action',{type:'saveCustom',payload});S=await api('/api/state');toast('Saved for future jobs');choose(saveVal)}catch(e){toast(e.message)}
+     try{await api('/api/action',{type:'saveCustom',payload});S=await api('/api/state');normalizeState();toast('Saved for future jobs');choose(saveVal)}catch(e){toast(e.message)}
    };
    let ub=$('#pick-use-btn');if(ub)ub.onclick=()=>choose(saveVal);
  }
