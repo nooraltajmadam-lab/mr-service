@@ -1,0 +1,78 @@
+MR. SERVICER - WEBSITE (FREE HOSTING FOR TESTING)
+==================================================
+
+You chose: start FREE, no own domain yet. Good for testing.
+You will log in from your PC browser, technicians from their phones.
+The website is NOT live yet - you must create the free hosting account
+in YOUR name first. Never send your password, OTP, or card details to
+anyone, including Muse.
+
+WARNING - READ FIRST (free hosting limits)
+------------------------------------------
+- Free hosting SLEEPS when nobody uses it for a while. First open after
+  sleep can take about 1 minute. This is normal on free plan.
+- Free hosting does NOT keep data permanently. Jobs/customers/income
+  can be LOST when the service restarts or is redeployed.
+- So: TEST DATA ONLY on free hosting. Do not put real shop records yet.
+- After testing, download a backup: log in as Admin -> Monthly Income
+  -> Download Backup (also in Settings -> Download Backup File).
+  Keep that file safe.
+- For real shop use later: small paid plan + persistent disk at
+  /app/data, then optionally your own domain (example mrservicer.com).
+  Domain is a later step, not needed now.
+
+EASIEST FREE ROUTE: RENDER (render.com)
+---------------------------------------
+You need two free accounts, both with YOUR email:
+  1) GitHub (github.com) - stores the website files
+  2) Render (render.com) - runs the website free
+
+STEP 1 - Put files on GitHub
+  1. Create a free GitHub account with your email.
+  2. Click + (top right) -> New repository. Name: mr-servicer
+     Keep it Private if GitHub allows, then Create repository.
+  3. Unzip Mr-Servicer-Website.zip on your PC.
+  4. In the new repository click "uploading an existing file".
+  5. Drag ALL files from the unzipped MrServicer-Website folder
+     (Dockerfile, render.yaml, main.go, index.html, catalog.js,
+     icon files, go.mod, this guide) and click Commit changes.
+
+STEP 2 - Create the free website on Render
+  1. Create a free Render account with your email (sign up with GitHub
+     is easiest).
+  2. Click New + -> Blueprint, choose your mr-servicer repository.
+     Render reads render.yaml automatically: free plan, Docker,
+     health check /healthz. Click Apply / Create.
+     (Alternative: New + -> Web Service -> choose repository ->
+      Runtime: Docker -> Instance type: Free -> Create Web Service.
+      Add environment variable DATA_DIR = /app/data.)
+  3. Wait for the build to finish (few minutes). Render gives a free
+     address like: https://mr-servicer.onrender.com
+  4. Open that address on your PC. First time: Create Admin Account
+     with your own ID and strong password. Remember it - free hosting
+     data reset means you may need to create it again after a restart.
+  5. Technicians open the same address on their phones, Sign Up, and
+     wait for your Admin approval. They can Add to Home Screen.
+
+STEP 3 - Test, then backup
+  1. Test: add technician, new job, spare part, close job,
+     Monthly Income, customer search by mobile/IMEI.
+  2. Download Backup (Admin -> Monthly Income -> Download Backup).
+  3. Tell Muse your free website address and any problem you see.
+     Do NOT send passwords or OTPs.
+
+LATER (when testing is good)
+----------------------------
+  1. Upgrade hosting to a small paid plan WITH persistent disk
+     mounted at /app/data so real data survives restarts.
+  2. Optional: buy your own domain and connect it in
+     Render -> Settings -> Custom Domains.
+  3. Then start real shop data on the website. Until then, the PC
+     software version keeps data safely in your MrServicerData folder.
+
+TECHNICAL NOTES (for whoever deploys)
+-------------------------------------
+- App reads PORT from hosting (binds 0.0.0.0) and DATA_DIR for data.
+- Health endpoint: /healthz
+- Login cookie is HttpOnly and Secure automatically on HTTPS.
+- Dockerfile builds a small image; no database server needed.

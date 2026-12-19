@@ -1,0 +1,16 @@
+# Mr. Servicer on Render — FREE plan for TESTING only.
+# Free plan: service sleeps when idle and the filesystem is NOT permanent.
+# Data can be lost on restart/redeploy. Test data only until persistent hosting.
+services:
+  - type: web
+    name: mr-servicer
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATA_DIR
+        value: /app/data
+    # NOTE: no persistent disk on free plan.
+    # When moving to real shop use: upgrade plan, add a disk mounted at /app/data,
+    # then add your own domain in Render Settings > Custom Domains.

@@ -1,0 +1,10 @@
+dist/
+testrun/
+*.exe
+*.ico
+*.syso
+icon-master-1024.png
+make_icon.py
+make_logo.py
+versioninfo.json
+MrServicerData/
